@@ -237,7 +237,7 @@ def test_mixed_sources_speed_titles_captions_overlays_music(assets, tmp_path):
         "-i",
         str(output),
         "-t",
-        "0.1",
+        "0.25",
         "-vn",
         "-f",
         "s16le",
@@ -248,7 +248,10 @@ def test_mixed_sources_speed_titles_captions_overlays_music(assets, tmp_path):
     import array
 
     samples = array.array("h", pcm)
-    assert max(abs(s) for s in samples) > 50
+    # Check each 50 ms window through 1.75 s, before the final fade.
+    assert len(samples) == 12000  # 0.25 s at 48 kHz
+    for start in range(0, len(samples), 2400):
+        assert max(abs(s) for s in samples[start : start + 2400]) > 50
 
 
 def test_fresh_attempts_silent_audio_and_pip(assets, tmp_path):
