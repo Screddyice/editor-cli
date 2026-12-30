@@ -461,8 +461,14 @@ def render(
         )
         input_index += 1
         if music["duck"]:
+            # FFmpeg 7 can drop queued bed samples when the sidechain reaches
+            # EOF first. Match frame boundaries and keep the detector fed
+            # through the final bed frame. The unpadded voice bounds the mix.
             graph.append(
-                f"[{audio_label}]asplit[voice][side];[bed][side]sidechaincompress="
+                f"[{audio_label}]asplit[voice][detector];"
+                "[detector]apad,asetnsamples=n=1024:p=0[side];"
+                "[bed]asetnsamples=n=1024:p=0[blocks];"
+                "[blocks][side]sidechaincompress="
                 "threshold=0.02:ratio=8:attack=15:release=250[ducked];"
                 "[voice][ducked]amix=inputs=2:duration=first:normalize=0,"
                 "alimiter=limit=0.95:level=0:latency=1[a]"
